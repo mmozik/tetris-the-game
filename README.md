@@ -36,7 +36,7 @@ A classic Tetris game built with React, following the specifications in `Arthite
 2. Start the development server:
 
    ```bash
-   npm start
+   npm run dev
    ```
 
 3. Open [http://localhost:8080](http://localhost:8080) to view it in the browser.

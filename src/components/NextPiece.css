@@ -1,0 +1,23 @@
+.next-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 20px;
+}
+
+.next-piece h3 {
+  margin: 0 0 10px 0;
+  color: #333;
+  font-size: 18px;
+}
+
+.next-piece-grid {
+  display: grid;
+  gap: 1px;
+  background-color: #333;
+  padding: 2px;
+  border: 1px solid #666;
+  border-radius: 4px;
+  width: 80px;
+  height: 80px;
+}

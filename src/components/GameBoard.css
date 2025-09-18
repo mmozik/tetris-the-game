@@ -1,0 +1,33 @@
+.game-board {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(20, 1fr);
+  gap: 1px;
+  background-color: #333;
+  padding: 2px;
+  border: 2px solid #666;
+  border-radius: 4px;
+  width: 300px;
+  height: 600px;
+}
+
+@media (max-width: 768px) {
+  .board-grid {
+    width: 250px;
+    height: 500px;
+  }
+}
+
+@media (max-width: 480px) {
+  .board-grid {
+    width: 200px;
+    height: 400px;
+  }
+}

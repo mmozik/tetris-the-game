@@ -32,7 +32,7 @@ const App = () => {
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [lines, setLines] = useState(0);
-  const [gameStatus, setGameStatus] = useState("paused"); // 'running', 'paused', 'gameOver'
+  const [gameStatus, setGameStatus] = useState("ready"); // 'ready', 'running', 'paused', 'gameOver'
 
   // Game logic refs
   const bagRef = useRef(new TetrominoBag());
@@ -41,16 +41,38 @@ const App = () => {
 
   // Initialize game
   const initializeGame = useCallback(() => {
-    setBoard(createEmptyBoard());
+    const newBoard = createEmptyBoard();
+    setBoard(newBoard);
     setScore(0);
     setLevel(1);
     setLines(0);
+    setGameStatus("ready");
+    bagRef.current = new TetrominoBag();
+    setActivePiece(null);
+    setNextPiece(null);
+    setPiecePosition({ x: 0, y: 0 });
+    setPieceRotation(0);
+  }, []);
+
+  // Start game
+  const startGame = useCallback(() => {
+    if (gameStatus !== "ready") return;
+
+    const newBoard = createEmptyBoard();
+    setBoard(newBoard);
     setGameStatus("running");
     bagRef.current = new TetrominoBag();
 
     // Spawn first piece
     const firstPieceType = bagRef.current.getNext();
     const firstPiece = { ...TETROMINOES[firstPieceType], type: firstPieceType };
+
+    // Check if first piece can be placed at spawn position
+    if (!isValidPosition(newBoard, firstPiece, 4, 0)) {
+      setGameStatus("gameOver");
+      return;
+    }
+
     setActivePiece(firstPiece);
     setPiecePosition({ x: 4, y: 0 });
     setPieceRotation(0);
@@ -59,13 +81,21 @@ const App = () => {
     const nextPieceType = bagRef.current.getNext();
     const nextPiece = { ...TETROMINOES[nextPieceType], type: nextPieceType };
     setNextPiece(nextPiece);
-  }, []);
+  }, [gameStatus]);
 
   // Spawn new piece
   const spawnNewPiece = useCallback(() => {
     if (!nextPiece) return false;
 
     const newPiece = nextPiece;
+    const spawnX = 4;
+    const spawnY = 0;
+
+    // Check if the new piece can be placed at spawn position
+    if (!isValidPosition(board, newPiece, spawnX, spawnY)) {
+      return false;
+    }
+
     const newNextPieceType = bagRef.current.getNext();
     const newNextPiece = {
       ...TETROMINOES[newNextPieceType],
@@ -74,11 +104,11 @@ const App = () => {
 
     setActivePiece(newPiece);
     setNextPiece(newNextPiece);
-    setPiecePosition({ x: 4, y: 0 });
+    setPiecePosition({ x: spawnX, y: spawnY });
     setPieceRotation(0);
 
     return true;
-  }, [nextPiece]);
+  }, [nextPiece, board]);
 
   // Move piece
   const movePiece = useCallback(
@@ -151,7 +181,7 @@ const App = () => {
       setLevel(newLevel);
     }
 
-    // Spawn next piece
+    // Spawn next piece - if it can't be placed, game is over
     if (!spawnNewPiece()) {
       setGameStatus("gameOver");
     }
@@ -185,6 +215,16 @@ const App = () => {
     const handleKeyPress = (event) => {
       if (gameStatus === "gameOver") return;
 
+      // Handle start game with Enter key when ready
+      if (gameStatus === "ready" && event.code === "Enter") {
+        event.preventDefault();
+        startGame();
+        return;
+      }
+
+      // Only allow game controls when running
+      if (gameStatus !== "running") return;
+
       switch (event.code) {
         case "ArrowLeft":
           event.preventDefault();
@@ -217,12 +257,12 @@ const App = () => {
 
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [gameStatus, movePiece, rotatePiece, hardDrop]);
+  }, [gameStatus, movePiece, rotatePiece, hardDrop, startGame]);
 
   // Initialize game on mount
   useEffect(() => {
-    initializeGame();
-  }, [initializeGame]);
+    // Game starts in ready state, no auto-initialization
+  }, []);
 
   // Get ghost position
   const ghostPosition =
@@ -245,6 +285,18 @@ const App = () => {
             piecePosition={piecePosition}
           />
 
+          {gameStatus === "ready" && (
+            <div className="start-overlay">
+              <div className="start-message">
+                <h2>Tetris</h2>
+                <button className="start-button" onClick={startGame}>
+                  Start Game
+                </button>
+                <p>Press Enter or click Start Game</p>
+              </div>
+            </div>
+          )}
+
           {gameStatus === "paused" && (
             <div className="pause-overlay">
               <div className="pause-message">
@@ -262,7 +314,10 @@ const App = () => {
 
       <div className="controls-info">
         <h3>Controls:</h3>
-        <p>← → Move | ↑ Rotate | ↓ Soft Drop | Space Hard Drop | P Pause</p>
+        <p>
+          Enter Start | ← → Move | ↑ Rotate | ↓ Soft Drop | Space Hard Drop | P
+          Pause
+        </p>
       </div>
     </div>
   );
